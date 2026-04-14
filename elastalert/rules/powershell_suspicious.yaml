@@ -1,0 +1,11 @@
+name: Suspicious PowerShell (Windows via Winlogbeat)
+type: any
+index: winlogbeat-*
+filter:
+  - query_string:
+      query: "event.provider:Microsoft-Windows-PowerShell AND (message:*EncodedCommand* OR message:*IEX* OR message:*DownloadString* OR message:*FromBase64String* OR message:*System.Net.WebClient*)"
+alert:
+  - command
+command: ["/bin/sh", "-c", "echo 'Suspicious PowerShell: ' {0} >> /opt/elastalert/alerts.log"]
+alert_text: "{match[host][hostname]} {match[message]}"
+

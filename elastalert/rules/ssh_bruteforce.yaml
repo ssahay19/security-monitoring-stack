@@ -1,0 +1,14 @@
+name: SSH Brute Force (auth.log)
+type: frequency
+index: filebeat-*
+num_events: 6
+timeframe:
+  minutes: 5
+filter:
+  - query_string:
+      query: "program:sshd AND (message:*Failed*password* OR message:*Invalid*user*)"
+alert:
+  - command
+command: ["/bin/sh", "-c", "echo 'SSH brute force detected: ' {0} >> /opt/elastalert/alerts.log"]
+alert_text: "{match[host][hostname]} {match[message]}"
+

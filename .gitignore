@@ -1,0 +1,6 @@
+.DS_Store
+.env
+*.log
+pcap/*
+zeek-logs/
+__pycache__/

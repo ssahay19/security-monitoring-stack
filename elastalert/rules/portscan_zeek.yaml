@@ -1,0 +1,14 @@
+name: Port Scan Detected (Zeek)
+type: frequency
+index: filebeat-*
+num_events: 10
+timeframe:
+  minutes: 5
+filter:
+  - query_string:
+      query: "log_source:zeek AND (zeek._path:conn OR zeek._path:notice) AND (zeek.notice.msg:*Port*scan* OR zeek.conn.history:*S*)"
+alert:
+  - command
+command: ["/bin/sh", "-c", "echo 'Port scan detected: ' {0} >> /opt/elastalert/alerts.log"]
+alert_text: "{match[zeek][id][orig_h]} -> {match[zeek][id][resp_h]}"
+

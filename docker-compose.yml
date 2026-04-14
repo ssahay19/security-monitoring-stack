@@ -1,0 +1,71 @@
+version: "3.8"
+
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.14.3
+    container_name: elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms1g -Xmx1g
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    volumes:
+      - es-data:/usr/share/elasticsearch/data
+    ports:
+      - "9200:9200"
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.14.3
+    container_name: kibana
+    depends_on:
+      - elasticsearch
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    ports:
+      - "5601:5601"
+
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:8.14.3
+    container_name: filebeat
+    user: root
+    depends_on:
+      - elasticsearch
+      - zeek
+    volumes:
+      - ./filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - /var/log:/hostfs/var/log:ro
+      - zeek-logs:/zeek/logs:ro
+    environment:
+      - ELASTICSEARCH_HOST=elasticsearch
+      - ELASTICSEARCH_PORT=9200
+    command: ["--strict.perms=false"]
+
+  zeek:
+    image: zeek/zeek:latest
+    container_name: zeek
+    volumes:
+      - ./zeek/zeek-run.sh:/usr/local/bin/zeek-run.sh:ro
+      - ./pcap:/pcap-in
+      - zeek-logs:/zeek/logs
+    entrypoint: ["/bin/bash", "/usr/local/bin/zeek-run.sh"]
+
+  elastalert:
+    image: jertel/elastalert2:2.17.0
+    container_name: elastalert
+    depends_on:
+      - elasticsearch
+    environment:
+      - ELASTICSEARCH_HOST=elasticsearch
+      - ELASTICSEARCH_PORT=9200
+    volumes:
+      - ./elastalert/config.yaml:/opt/elastalert/config.yaml:ro
+      - ./elastalert/rules:/opt/elastalert/rules:ro
+
+volumes:
+  es-data:
+  zeek-logs:
+
+
